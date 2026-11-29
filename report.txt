@@ -1,0 +1,39 @@
+# NLP Project II — Machine Translation and Evaluation
+
+## 1. Methodology
+
+### 1.1. Dataset Discovery and Selection
+
+The first stage of this project was to identify a suitable dataset for evaluating the English-to-Turkish translation performance of locally deployed large language models (LLMs).
+
+Candidate datasets were identified through a literature and dataset search using ACL Anthology, Hugging Face, and official research repositories. The selection criteria included:
+
+- English–Turkish parallel data availability.
+- Human-generated reference translations.
+- Academic credibility.
+- Suitability for sentence-level evaluation.
+- Reproducibility and accessibility.
+
+### 1.2. Comparison of Candidate Datasets
+
+| Dataset | Domain | Limitation for this study |
+|---|---|---|
+| FLORES-200 [1] | Informational texts | Limited conversational content |
+| WMT24++ [2] | Multiple domains | Paragraph-level segments |
+| NTREX-128 [3] | News | Limited domain diversity |
+| WMT16–18 [4] | News | Relatively old benchmark |
+| Tatoeba [5] | General language | Variable reference quality |
+| IWSLT [6] | Spoken language | Context-dependent segments |
+
+### 1.3. Final Dataset Selection
+
+FLORES-200 was selected because it provides a standardized multilingual evaluation benchmark with professionally translated reference texts and an established quality assurance procedure.
+
+Its sentence-level structure makes it particularly suitable for controlled experiments involving different LLMs, temperature settings, and automatic evaluation metrics.
+
+The English (`eng_Latn`) and Turkish (`tur_Latn`) subsets of the `devtest` split, containing 1,012 aligned sentence pairs, were selected as the source of evaluation data.
+
+A reproducible sample of 100 sentence pairs will be extracted using a fixed random seed. The same sample will be used across all experimental configurations to ensure a fair comparison.
+
+A potential limitation is that FLORES-200 primarily represents informational language. Furthermore, possible overlap with the evaluated models' pretraining data cannot be ruled out.
+
