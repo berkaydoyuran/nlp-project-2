@@ -31,9 +31,53 @@ FLORES-200 was selected because it provides a standardized multilingual evaluati
 
 Its sentence-level structure makes it particularly suitable for controlled experiments involving different LLMs, temperature settings, and automatic evaluation metrics.
 
-The English (`eng_Latn`) and Turkish (`tur_Latn`) subsets of the `devtest` split, containing 1,012 aligned sentence pairs, were selected as the source of evaluation data.
-
-A reproducible sample of 100 sentence pairs will be extracted using a fixed random seed. The same sample will be used across all experimental configurations to ensure a fair comparison.
+A reproducible sample of 100 sentence pairs will be extracted from the `devtest` split using a fixed random seed. The same sample will be used across all experimental configurations to ensure a fair comparison.
 
 A potential limitation is that FLORES-200 primarily represents informational language. Furthermore, possible overlap with the evaluated models' pretraining data cannot be ruled out.
+
+### 1.4. Dataset Acquisition and Repository Organization
+
+The original FLORES-200 dataset was downloaded from the official Meta AI GitHub repository.
+
+Since the translation experiment focuses exclusively on English and Turkish, only four relevant files were retained and added to the project repository.
+
+| File | Language | Split | Sentences |
+|---|---|---|---:|
+| eng_Latn.dev | English | dev | 997 |
+| tur_Latn.dev | Turkish | dev | 997 |
+| eng_Latn.devtest | English | devtest | 1,012 |
+| tur_Latn.devtest | Turkish | devtest | 1,012 |
+
+The dataset contains 2,009 aligned English–Turkish sentence pairs across the two selected splits.
+
+The repository was organized as follows:
+
+    data/
+    └── raw/
+        ├── dev/
+        │   ├── eng_Latn.dev
+        │   └── tur_Latn.dev
+        └── devtest/
+            ├── eng_Latn.devtest
+            └── tur_Latn.devtest
+
+The `raw` directory was created to preserve the original dataset files without modification. Processed data will be stored separately to maintain reproducibility and data integrity.
+
+The development set will be used for preliminary experiments and prompt development, whereas the development test set will be reserved for performance evaluation.
+
+At this stage, no preprocessing, sentence sampling, or text transformation has been performed.
+
+## References
+
+[1] NLLB Team. (2024). Scaling Neural Machine Translation to 200 Languages. Nature. https://doi.org/10.1038/s41586-024-07335-x
+
+[2] Deutsch et al. (2025). WMT24++. https://aclanthology.org/2025.findings-acl.634/
+
+[3] Federmann et al. (2022). NTREX-128. https://aclanthology.org/2022.sumeval-1.4/
+
+[4] WMT18. https://www.statmt.org/wmt18/
+
+[5] Tiedemann. (2020). The Tatoeba Translation Challenge. https://aclanthology.org/2020.wmt-1.139/
+
+[6] IWSLT TED Talks Dataset Documentation.
 
