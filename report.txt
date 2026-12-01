@@ -31,13 +31,13 @@ FLORES-200 was selected because it provides a standardized multilingual evaluati
 
 Its sentence-level structure makes it particularly suitable for controlled experiments involving different LLMs, temperature settings, and automatic evaluation metrics.
 
-A reproducible sample of 100 sentence pairs will be extracted from the `devtest` split using a fixed random seed. The same sample will be used across all experimental configurations to ensure a fair comparison.
+A sample of 100 sentence pairs was planned for the main evaluation. The same sample will be used across all experimental configurations to ensure a fair comparison.
 
 A potential limitation is that FLORES-200 primarily represents informational language. Furthermore, possible overlap with the evaluated models' pretraining data cannot be ruled out.
 
 ### 1.4. Dataset Acquisition and Repository Organization
 
-The original FLORES-200 dataset was downloaded from the official Meta AI GitHub repository.
+The original FLORES-200 dataset was downloaded using the link provided in the official Meta AI GitHub repository.
 
 Since the translation experiment focuses exclusively on English and Turkish, only four relevant files were retained and added to the project repository.
 
@@ -53,19 +53,62 @@ The dataset contains 2,009 aligned English–Turkish sentence pairs across the t
 The repository was organized as follows:
 
     data/
-    └── raw/
-        ├── dev/
-        │   ├── eng_Latn.dev
-        │   └── tur_Latn.dev
-        └── devtest/
-            ├── eng_Latn.devtest
-            └── tur_Latn.devtest
+    ├── raw/
+    │   ├── dev/
+    │   └── devtest/
+    └── processed/
+    src/
+    └── data_preparation.py
 
-The `raw` directory was created to preserve the original dataset files without modification. Processed data will be stored separately to maintain reproducibility and data integrity.
+The raw directory preserves the original dataset files without modification. Processed data is stored separately to maintain reproducibility and data integrity.
 
-The development set will be used for preliminary experiments and prompt development, whereas the development test set will be reserved for performance evaluation.
+The development set is reserved for preliminary experiments and prompt development, whereas the development test set is reserved for performance evaluation.
 
-At this stage, no preprocessing, sentence sampling, or text transformation has been performed.
+### 1.5. Data Preparation
+
+A Python script named `data_preparation.py` was implemented using three standard library modules: `pathlib`, `random`, and `csv`.
+
+The data preparation pipeline consists of five stages:
+
+**Data Loading:** The original English and Turkish files were read using UTF-8 encoding and converted into lists of sentences.
+
+**Data Validation:** Sentence counts were compared, and empty sentences were checked before further processing.
+
+**Sentence Pairing:** English sentences were paired with their corresponding Turkish reference translations using their original line positions. Since FLORES-200 is already sentence-aligned, no additional alignment algorithm was required.
+
+**Random Sampling:** Ten sentence pairs were selected from the development set and 100 from the development test set using random sampling without replacement. A fixed random seed of 42 was used to ensure reproducibility.
+
+**Data Export:** The selected sentence pairs were exported into two CSV files:
+
+- `dev_sample.csv`
+- `devtest_sample.csv`
+
+Each CSV file contains three columns:
+
+| Column | Description |
+|---|---|
+| id | Original dataset line number |
+| source | English source sentence |
+| reference | Turkish reference translation |
+
+No lowercasing, stemming, stopword removal, or punctuation removal was applied. The original sentence content was preserved to avoid introducing artificial changes into the translation evaluation.
+
+### 1.6. Data Preparation Verification
+
+Both processed CSV files were independently verified against the original FLORES-200 files.
+
+| Validation criterion | dev | devtest |
+|---|---:|---:|
+| Sample size | 10 | 100 |
+| Duplicate IDs | 0 | 0 |
+| Empty sentences | 0 | 0 |
+| UTF-8 decoding errors | 0 | 0 |
+| Exact match with original data | 100% | 100% |
+| Sampling reproducibility | Passed | Passed |
+
+All 110 sampled sentence pairs matched their corresponding original dataset entries exactly. The sampling process was also reproduced successfully using the same random seed.
+
+These checks confirmed the structural integrity and reproducibility of the prepared evaluation data. Semantic translation quality was not independently assessed during this stage.
 
 ## References
 
@@ -80,4 +123,3 @@ At this stage, no preprocessing, sentence sampling, or text transformation has b
 [5] Tiedemann. (2020). The Tatoeba Translation Challenge. https://aclanthology.org/2020.wmt-1.139/
 
 [6] IWSLT TED Talks Dataset Documentation.
-
