@@ -507,6 +507,89 @@ The next stage will evaluate both models using all ten sentence pairs from the d
 
 No automatic evaluation scores have been calculated yet.
 
+### 4.15. Preliminary Experiment
+
+Both replacement models were evaluated on ten sentence pairs from the FLORES-200 development sample at temperature 0.0.
+
+All twenty translation requests were completed successfully. Translation outputs and request durations were recorded in `outputs/preliminary_results.csv`.
+
+| Metric | Phi-4 Mini | Qwen3 Instruct |
+|---|---:|---:|
+| Completed translations | 10 | 10 |
+| Total duration (s) | 30.40 | 39.99 |
+| Mean duration (s) | 3.04 | 4.00 |
+| Mean duration excluding first request (s) | 2.29 | 3.28 |
+| Empty outputs | 0 | 0 |
+| Unwanted reasoning outputs | 0 | 0 |
+
+### 4.16. Preliminary Error Analysis
+
+Manual inspection revealed several translation error categories:
+
+- Untranslated source-language expressions.
+- Incorrect lexical choices.
+- Semantic distortions.
+- Grammatical errors.
+- Omission of source information.
+
+For example, Phi-4 Mini translated "golden age" as "gümüş çağı", whereas Qwen3 Instruct translated "protestors" as "protesto katili".
+
+A potential omission was also identified in one reference translation, highlighting a limitation of reference-based evaluation.
+
+### 4.17. Final Model Selection
+
+Despite the observed translation errors, both models successfully produced direct translation outputs without unwanted reasoning.
+
+Therefore, Phi-4 Mini 3.8B and Qwen3 4B Instruct were retained for the main experiment.
+
+The preliminary experiment confirmed the operational suitability of the translation pipeline rather than establishing the overall translation quality of either model.
+
+Automatic evaluation metrics have not yet been calculated.
+
+### 4.18. Implementation of the Evaluation Pipeline
+
+A separate evaluation module, `src/evaluation.py`, was implemented to calculate three automatic machine translation evaluation metrics:
+
+- **BLEU:** Corpus-level modified n-gram precision with a brevity penalty.
+- **METEOR:** Unigram matching based on precision, recall, and fragmentation penalty.
+- **chrF:** Character-level n-gram F-score.
+
+SacreBLEU was used to calculate BLEU and chrF, while NLTK was used to calculate METEOR.
+
+Since NLTK's default Porter stemmer and WordNet synonym matching are not suitable for Turkish, both mechanisms were disabled. Consequently, an exact-match-based METEOR configuration was used.
+
+BLEU and chrF were calculated at the corpus level, while METEOR was calculated at the sentence level and averaged. All three metrics were reported on a 0–100 scale.
+
+### 4.19. Preliminary Evaluation Results
+
+The evaluation pipeline was tested using the twenty previously generated translations at temperature 0.0.
+
+| Metric | Phi-4 Mini | Qwen3 Instruct |
+|---|---:|---:|
+| Samples | 10 | 10 |
+| BLEU | 5.7345 | 15.0021 |
+| METEOR | 38.6843 | 48.3682 |
+| chrF | 40.3548 | 51.8167 |
+| Mean duration (s) | 3.040 | 3.999 |
+
+The results were saved in `outputs/preliminary_metrics.csv`.
+
+Qwen3 Instruct achieved higher scores across all three translation quality metrics, whereas Phi-4 Mini achieved a lower mean inference duration.
+
+However, these findings are preliminary because of the limited sample size.
+
+### 4.20. Completion of the Preliminary Phase
+
+Both the translation and evaluation pipelines were successfully executed.
+
+The preliminary phase established the operational feasibility of the selected models, generation configuration, and evaluation methodology.
+
+The next phase will use the 100 sentence pairs from the FLORES-200 devtest sample.
+
+Two models will be evaluated at three temperature values (0.0, 0.5, and 1.0), resulting in six experimental configurations and 600 translation outputs.
+
+Translation and evaluation will be executed sequentially within a unified experimental workflow.
+
 
 ## References
 
@@ -537,3 +620,16 @@ No automatic evaluation scores have been calculated yet.
 [12] Microsoft. Phi-4-mini-instruct — Model Card. https://huggingface.co/microsoft/Phi-4-mini-instruct
 
 [13] Qwen Team. Qwen3-4B-Instruct-2507 — Model Card. https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507
+
+### Additional References
+
+[14] Papineni et al. (2002). BLEU: a Method for Automatic Evaluation of Machine Translation. https://aclanthology.org/P02-1040/
+
+[15] Banerjee and Lavie (2005). METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments. https://aclanthology.org/W05-0909/
+
+[16] Popović (2015). chrF: character n-gram F-score for automatic MT evaluation. https://aclanthology.org/W15-3049/
+
+[17] SacreBLEU. https://github.com/mjpost/sacrebleu
+
+[18] NLTK METEOR Documentation. https://www.nltk.org/api/nltk.translate.meteor_score.html
+
