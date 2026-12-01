@@ -590,6 +590,65 @@ Two models will be evaluated at three temperature values (0.0, 0.5, and 1.0), re
 
 Translation and evaluation will be executed sequentially within a unified experimental workflow.
 
+### 5. Main Experiment Preparation
+
+#### 5.1. Modular Architecture and Separation of Concerns
+
+Before conducting the main experiment, the project architecture was reorganized into six Python modules.
+
+| Module | Responsibility |
+|---|---|
+| `data_preparation.py` | Dataset loading, sampling and preparation |
+| `model_config.py` | Model selection and generation parameters |
+| `translation.py` | Prompt construction and translation generation |
+| `evaluation.py` | Automatic evaluation metrics |
+| `preliminary.py` | Preliminary experiment execution |
+| `main.py` | Main experiment execution |
+
+This architecture follows the principle of **separation of concerns**, where each module is responsible for a specific functionality.
+
+#### 5.2. Refactoring and Code Reusability
+
+The translation pipeline was refactored to support both preliminary and main experiments without duplicating the translation logic.
+
+A generalized `run_experiment()` function was introduced, accepting three arguments:
+
+- Input dataset path.
+- Output results path.
+- Temperature values.
+
+Both experimental scripts reuse the same translation and evaluation functions. This improves **code reusability**, maintainability and methodological consistency.
+
+The original prompt construction, generation parameters and evaluation methods were preserved.
+
+#### 5.3. Pipeline Integration
+
+The translation and evaluation pipelines were integrated into a sequential workflow.
+
+Once all translations have been generated and saved, the evaluation process starts automatically.
+
+The preliminary and main experiments remain independently executable.
+
+#### 5.4. Experimental Reproducibility
+
+The dataset samples, random seed, prompt, model versions and generation parameters were preserved during refactoring.
+
+Maintaining these experimental conditions supports reproducibility, although a fixed seed does not necessarily guarantee identical model outputs across repeated executions.
+
+#### 5.5. Regression Testing
+
+Before executing the computationally more expensive main experiment, a regression test was planned using the existing preliminary dataset.
+
+The objective is to determine whether the architectural changes have introduced unintended changes in the translation or evaluation results.
+
+The new preliminary results will be compared against the previously recorded BLEU, METEOR and chrF scores.
+
+Inference durations may vary between executions and are therefore not expected to remain identical.
+
+The regression test also serves as an integration test of the sequential translation and evaluation workflow.
+
+The main experiment will proceed after this verification.
+
 
 ## References
 

@@ -40,17 +40,14 @@ def translate(source, model, temperature):
 
     return response.message.content.strip()
 
-def run_preliminary_experiment():
-    base_dir = Path(__file__).resolve().parent.parent
-    input_path = base_dir / "data/processed/dev_sample.csv"
-    output_dir = base_dir / "outputs"
+def run_experiment(input_path, output_path, temperatures):
 
-    output_dir.mkdir(exist_ok=True)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(input_path, encoding="utf-8") as file:
         samples = list(csv.DictReader(file))
 
-    with open(output_dir / "preliminary_results.csv", "w",
+    with open(output_path, "w",
               encoding="utf-8", newline="") as file:
 
         writer = csv.writer(file)
@@ -61,26 +58,31 @@ def run_preliminary_experiment():
         ])
 
         for model in MODELS:
-            for index, sample in enumerate(samples, start=1):
+            for temperature in temperatures:
+                for index, sample in enumerate(samples, start=1):
 
-                print(f"{model} | {index}/{len(samples)}", flush=True)
+                    print(
+                        f"{model} | T={temperature} | "
+                        f"{index}/{len(samples)}",
+                        flush=True
+                    )
 
-                start = time.perf_counter()
-                result = translate(sample["source"], model, 0.0)
-                duration = time.perf_counter() - start
+                    start = time.perf_counter()
 
-                writer.writerow([
-                    sample["id"],
-                    model,
-                    0.0,
-                    sample["source"],
-                    sample["reference"],
-                    result,
-                    round(duration, 2)
-                ])
+                    result = translate(
+                        sample["source"], model, temperature
+                    )
 
-                file.flush()
+                    duration = time.perf_counter() - start
 
+                    writer.writerow([
+                        sample["id"],
+                        model,
+                        temperature,
+                        sample["source"],
+                        sample["reference"],
+                        result,
+                        round(duration, 2)
+                    ])
 
-if __name__ == "__main__":
-    run_preliminary_experiment()
+                    file.flush()
