@@ -1,0 +1,5 @@
+ollama
+pandas
+sacrebleu
+nltk
+matplotlib

@@ -6,7 +6,9 @@
 
 The first stage of this project was to identify a suitable dataset for evaluating the English-to-Turkish translation performance of locally deployed large language models (LLMs).
 
-Candidate datasets were identified through a literature and dataset search using ACL Anthology, Hugging Face, and official research repositories. The selection criteria included:
+Candidate datasets were identified through a literature and dataset search using ACL Anthology, Hugging Face, and official research repositories.
+
+The selection criteria included:
 
 - English–Turkish parallel data availability.
 - Human-generated reference translations.
@@ -50,19 +52,30 @@ Since the translation experiment focuses exclusively on English and Turkish, onl
 
 The dataset contains 2,009 aligned English–Turkish sentence pairs across the two selected splits.
 
-The repository was organized as follows:
+The development set is reserved for preliminary experiments and prompt development, whereas the development test set is reserved for performance evaluation.
 
-    data/
-    ├── raw/
-    │   ├── dev/
-    │   └── devtest/
-    └── processed/
-    src/
-    └── data_preparation.py
+The project was organized using separate directories for raw data, processed data, source code, and experimental outputs.
+
+The planned repository structure is:
+
+    Project Repository/
+    ├── data/
+    │   ├── raw/
+    │   │   ├── dev/
+    │   │   └── devtest/
+    │   └── processed/
+    ├── src/
+    │   ├── data_preparation.py
+    │   ├── model_config.py
+    │   ├── translation.py
+    │   ├── evaluation.py
+    │   └── visualization.py
+    ├── outputs/
+    ├── README.md
+    ├── requirements.txt
+    └── .gitignore
 
 The raw directory preserves the original dataset files without modification. Processed data is stored separately to maintain reproducibility and data integrity.
-
-The development set is reserved for preliminary experiments and prompt development, whereas the development test set is reserved for performance evaluation.
 
 ### 1.5. Data Preparation
 
@@ -76,7 +89,7 @@ The data preparation pipeline consists of five stages:
 
 **Sentence Pairing:** English sentences were paired with their corresponding Turkish reference translations using their original line positions. Since FLORES-200 is already sentence-aligned, no additional alignment algorithm was required.
 
-**Random Sampling:** Ten sentence pairs were selected from the development set and 100 from the development test set using random sampling without replacement. A fixed random seed of 42 was used to ensure reproducibility.
+**Random Sampling:** Ten sentence pairs were selected from the development set and 100 from the development test set using random sampling without replacement. A fixed random seed of 42 was used to support reproducibility.
 
 **Data Export:** The selected sentence pairs were exported into two CSV files:
 
@@ -95,7 +108,7 @@ No lowercasing, stemming, stopword removal, or punctuation removal was applied. 
 
 ### 1.6. Data Preparation Verification
 
-Both processed CSV files were independently verified against the original FLORES-200 files.
+Both processed CSV files were verified against the original FLORES-200 files.
 
 | Validation criterion | dev | devtest |
 |---|---:|---:|
@@ -106,9 +119,394 @@ Both processed CSV files were independently verified against the original FLORES
 | Exact match with original data | 100% | 100% |
 | Sampling reproducibility | Passed | Passed |
 
-All 110 sampled sentence pairs matched their corresponding original dataset entries exactly. The sampling process was also reproduced successfully using the same random seed.
+All 110 sampled sentence pairs matched their corresponding original dataset entries exactly. The sampling process was also reproduced using the same random seed.
 
 These checks confirmed the structural integrity and reproducibility of the prepared evaluation data. Semantic translation quality was not independently assessed during this stage.
+
+## 2. Model Selection and Configuration
+
+### 2.1. Model Selection
+
+Two locally deployable large language models were initially selected:
+
+- Meta Llama 3.2 3B
+- Alibaba Qwen3 4B
+
+Both models were selected because their relatively small parameter counts and quantized representations make local inference feasible on consumer-grade hardware.
+
+The models were installed using Ollama, and their technical properties were inspected using the `ollama list` and `ollama show` commands.
+
+### 2.2. Technical Comparison
+
+The following values were obtained directly from the locally installed Ollama models.
+
+| Property | Llama 3.2 3B | Qwen3 4B |
+|---|---:|---:|
+| Architecture | Llama | Qwen3 |
+| Parameters | 3.2B | 4.0B |
+| Disk size | 2.0 GB | 2.5 GB |
+| Reported context length | 131,072 | 262,144 |
+| Embedding dimension | 3,072 | 2,560 |
+| Quantization | Q4_K_M | Q4_K_M |
+| Thinking capability | No | Yes |
+| License | Llama Community | Apache 2.0 |
+| Local model ID | a80c4f17acd5 | 359d7dd4bcda |
+
+Both models use the same Q4_K_M quantization format. This partially controls differences associated with numerical precision and model storage.
+
+However, the models differ in architecture, parameter count, training data, and supported languages. Therefore, their performance differences cannot be attributed to parameter count alone.
+
+### 2.3. Turkish Language Support
+
+According to Meta's official model card [7], Turkish is not among the eight officially supported languages of Llama 3.2.
+
+In contrast, Qwen3 supports 119 languages and dialects, including Turkish [8].
+
+This difference was identified as a potentially important factor affecting English-to-Turkish translation performance.
+
+Before conducting the main experiment, preliminary translations were planned to assess whether both models could perform the selected task adequately.
+
+### 2.4. Experimental Configuration
+
+A separate Python module named `model_config.py` was created to centralize experimental parameters.
+
+The initial generation configuration was defined as follows:
+
+| Parameter | Value |
+|---|---|
+| Models | Llama 3.2 3B, Qwen3 4B |
+| Temperature | 0.0, 0.5, 1.0 |
+| Random seed | 42 |
+| Top-K | 20 |
+| Top-P | 0.95 |
+| Repeat penalty | 1.0 |
+| Qwen3 thinking mode | Disabled |
+
+Model identity and temperature were selected as independent variables.
+
+Top-K, Top-P, repeat penalty, and random seed were kept constant to reduce uncontrolled variation between experimental configurations.
+
+The thinking mode of Qwen3 was intended to be disabled because the task requires direct translation rather than an extended reasoning response.
+
+The initial experimental design consists of:
+
+- Two language models.
+- Three temperature values.
+- 100 source sentences per configuration.
+- Six experimental configurations.
+- 600 planned translation outputs.
+
+These parameter values represent methodological choices rather than experimentally optimized settings.
+
+## 3. Environment and Translation Pipeline
+
+### 3.1. Development Environment
+
+The project was implemented using Python and Visual Studio Code on Windows.
+
+A Python virtual environment named `.venv` was created to isolate project dependencies.
+
+The following external Python libraries were selected for the planned implementation:
+
+| Library | Purpose |
+|---|---|
+| ollama | Local model inference |
+| pandas | Data and result analysis |
+| sacrebleu | BLEU and chrF evaluation |
+| nltk | METEOR evaluation |
+| matplotlib | Result visualization |
+
+The dependency list was maintained manually in `requirements.txt` to avoid including unrelated packages from the global Python environment.
+
+The virtual environment directory was excluded from version control using `.gitignore`.
+
+### 3.2. Environment Configuration Issues
+
+During development, the `pip freeze` command produced an unexpectedly large dependency file containing approximately 350 lines.
+
+The generated file also displayed encoding-related problems in Visual Studio Code.
+
+The dependency file was subsequently replaced with a minimal list of project-specific libraries.
+
+An additional issue occurred when Visual Studio Code could not resolve the Ollama Python library. This was addressed by installing the library in the virtual environment and selecting the appropriate Python interpreter.
+
+A later traceback revealed that one preliminary experiment had still been executed using the global Python installation. Subsequent experiments were explicitly executed using the virtual environment's Python executable.
+
+These issues concerned the development environment and did not require modifying the original dataset or repeating data preparation.
+
+### 3.3. Prompt Design
+
+A zero-shot prompting strategy was selected.
+
+The following prompt was implemented in the `build_prompt()` function:
+
+> Translate the following English sentence into Turkish. Preserve its original meaning. Return only the Turkish translation without any explanation.
+
+The English source sentence is appended to this instruction.
+
+The prompt was designed to:
+
+- Clearly specify the translation task.
+- Identify Turkish as the target language.
+- Encourage semantic preservation.
+- Prevent unnecessary explanations.
+- Produce outputs suitable for automatic evaluation.
+
+Reference translations are not included in the model input. They are reserved exclusively for evaluation.
+
+### 3.4. Translation Pipeline
+
+A Python module named `translation.py` was created to perform local inference through Ollama.
+
+The translation pipeline consists of the following stages:
+
+1. Read an English source sentence.
+2. Construct the translation prompt.
+3. Select the model and temperature.
+4. Send the prompt and generation parameters through the Ollama Python library.
+5. Extract the generated response.
+6. Remove leading and trailing whitespace.
+
+The `translate()` function accepts three arguments:
+
+- Source sentence.
+- Model identifier.
+- Temperature value.
+
+All inference is performed locally without using cloud-based LLM APIs.
+
+## 4. Preliminary Experiments
+
+### 4.1. Preliminary Experiment Objectives
+
+Before conducting the full evaluation, a single-sample translation experiment was performed to verify:
+
+- Python–Ollama connectivity.
+- Model availability.
+- Turkish translation capability.
+- Compliance with the translation prompt.
+- Practical inference performance.
+- Correct application of generation parameters.
+
+Both models received the same source sentence from `dev_sample.csv` at temperature 0.0.
+
+### 4.2. Selected Test Sample
+
+**Source sentence:**
+
+Crime, and ill-will toward foreigners in general, is virtually unknown in Greenland. Even in the towns, there are no "rough areas."
+
+**Reference translation:**
+
+Grönland'da genel olarak yabancılara karşı kötü niyetli davranışlar neredeyse hiç duyulmaz. Kasabalarda bile "tehlikeli bölgeler" yoktur.
+
+### 4.3. Initial Llama 3.2 Output
+
+The model produced the following translation:
+
+> Crime ve yabancı ülkelerle ilgili kötü niyet virtually Greenland'de bilinmez. Even in the towns, there are no "rough areas."
+
+Several problems were identified:
+
+- Multiple English words remained untranslated.
+- The second sentence was entirely untranslated.
+- The output mixed English and Turkish.
+- Some expressions were translated inaccurately.
+
+This observation is consistent with the previously identified limitation concerning official Turkish language support.
+
+However, a single translation sample is insufficient to draw a general conclusion about the model's performance.
+
+### 4.4. Qwen3 Inference Performance Issue
+
+During the initial experiment, Qwen3 required substantially more time to respond than expected.
+
+The experiment was interrupted manually using a keyboard interrupt.
+
+The `ollama ps` command was used to inspect the running model.
+
+| Runtime property | Observed value |
+|---|---|
+| Model | qwen3:4b |
+| Reported loaded size | 3.2 GB |
+| Processor allocation | 100% CPU |
+| Context allocation | 4,096 tokens |
+| Inference engine | llamacpp |
+
+The model was running entirely on the CPU rather than using GPU acceleration.
+
+CPU utilization observed through the operating system was approximately 55–60%.
+
+CPU-only execution was identified as a possible contributor to the long inference time. However, the exact cause of the delay was not established.
+
+Because the planned main experiment requires hundreds of translations, inference performance was identified as an important practical consideration.
+
+### 4.5. Context and Output Length Optimization
+
+The original translation implementation did not explicitly restrict context allocation or maximum generation length.
+
+Two additional parameters were introduced:
+
+| Parameter | Value |
+|---|---:|
+| num_ctx | 2,048 |
+| num_predict | 256 |
+
+The context allocation was reduced because the translation task involves individual sentences rather than long documents.
+
+The maximum generation length was restricted to prevent unnecessarily long outputs.
+
+The Qwen3 model was unloaded from memory before repeating the experiment.
+
+The translation script was subsequently executed explicitly through the virtual environment's Python interpreter.
+
+### 4.6. Qwen3 Reasoning Output Problem
+
+Following the introduction of context and output limits, Qwen3 returned an output beginning with:
+
+> Okay, so I need to translate this English sentence into Turkish. Let me read it carefully first.
+
+Instead of returning only the Turkish translation, the model continued with an extended English analysis of the sentence structure and possible translation choices.
+
+The returned output ended before a complete Turkish translation was produced.
+
+Although thinking mode had been configured as disabled through `think=False`, reasoning-like content was still present in the response.
+
+This revealed two problems:
+
+- The output did not comply with the translation-only instruction.
+- The generated reasoning consumed the available output token budget.
+
+The incomplete output was consistent with the model reaching the newly introduced 256-token generation limit, although the termination reason was not recorded.
+
+Consequently, the response was unsuitable for direct translation evaluation.
+
+### 4.7. Proposed Solution
+
+The Qwen3 documentation describes a prompt-level mechanism for controlling thinking behavior using the `/no_think` instruction.
+
+A model-specific prompt modification was therefore proposed.
+
+For Qwen3, the original translation prompt will be followed by:
+
+    /no_think
+
+The existing `think=False` configuration will also be retained during the next test.
+
+The next preliminary experiment will evaluate whether this modification prevents unwanted reasoning and produces a complete Turkish translation.
+
+At this stage, the effectiveness of the proposed solution has not yet been verified.
+
+If successful, the model-specific instruction will be documented as a difference in inference configuration.
+
+### 4.8. Current Preliminary Findings
+
+| Component | Observation |
+|---|---|
+| Dataset preparation | Successful |
+| Python–Ollama connection | Successful |
+| Local model installation | Successful |
+| Virtual environment execution | Successful |
+| Llama 3.2 translation | Incomplete and mixed-language output |
+| Qwen3 initial inference | Excessive response time |
+| Qwen3 subsequent inference | Unwanted reasoning output |
+| Context restriction | Implemented |
+| Generation length restriction | Implemented |
+| Prompt-level thinking control | Proposed, not yet tested |
+| Automatic evaluation | Not performed |
+
+The preliminary experiments demonstrate the importance of validating model behavior before conducting large-scale automatic evaluation.
+
+Neither model has yet been confirmed as sufficiently reliable for the main English-to-Turkish translation experiment.
+
+No BLEU, METEOR, or chrF scores have been calculated at this stage.
+### 4.9. Prompt-Level Thinking Control
+
+The `/no_think` instruction was appended to the Qwen3 translation prompt to prevent unwanted reasoning.
+
+However, the model continued generating extended English explanations instead of directly returning the Turkish translation. Therefore, this modification did not resolve the observed problem.
+
+### 4.10. Removal of the Generation Length Restriction
+
+To investigate whether the incomplete translation was caused by the generation length restriction, `num_predict` was changed from 256 to -1.
+
+The model generated a substantially longer reasoning response and eventually produced a Turkish translation. However, the second sentence of the source text remained untranslated.
+
+This experiment indicated that the 256-token restriction was not the primary cause of the reasoning problem.
+
+A subsequent test with the original Qwen3 model produced a complete translation without visible reasoning. Nevertheless, its earlier inconsistent output behavior remained a practical concern.
+
+### 4.11. Alternative Model Selection
+
+Following the preliminary experiments, two alternative models were selected.
+
+| Initial model | Replacement model | Reason |
+|---|---|---|
+| Llama 3.2 3B | Phi-4 Mini 3.8B | Official Turkish language support |
+| Qwen3 4B | Qwen3 4B Instruct | Non-thinking instruction-following capability |
+
+The replacement models were selected to maintain comparable parameter counts and manageable computational requirements while improving suitability for the translation task.
+
+Both models were downloaded through Ollama.
+
+### 4.12. Configuration and Pipeline Modifications
+
+The `model_config.py` and `translation.py` modules were updated to accommodate the replacement models.
+
+The thinking parameter and the `/no_think` instruction were removed. The original zero-shot translation prompt was retained.
+
+The updated experimental configuration is:
+
+| Parameter | Value |
+|---|---|
+| Model 1 | phi4-mini:3.8b |
+| Model 2 | qwen3:4b-instruct |
+| Temperature | 0.0, 0.5, 1.0 |
+| Seed | 42 |
+| Top-K | 20 |
+| Top-P | 0.95 |
+| Repeat penalty | 1.0 |
+| num_ctx | 2048 |
+| num_predict | -1 |
+
+No modifications were made to the dataset or sampling procedure.
+
+### 4.13. Preliminary Evaluation of Replacement Models
+
+Both replacement models were tested using the same source sentence and a temperature value of 0.0.
+
+**Phi-4 Mini 3.8B output:**
+
+> Kriminalite ve yabancıların genel olarak karşılanmasına yönelik kötü niyet, Grönland'ta neredeyse bilinmez. Aynı şekilde, şehirlerde de "rough areas" yoktur.
+
+**Qwen3 4B Instruct output:**
+
+> Greenland'da suç ve genel olarak yabancılar karşılarına duyulan kötü niyet, neredeyse bilinmez. Şehirlerde bile "kötü bölgeler" yoktur.
+
+| Evaluation criterion | Phi-4 Mini | Qwen3 Instruct |
+|---|---|---|
+| Successful inference | Yes | Yes |
+| Unwanted reasoning | No | No |
+| Complete translation | Partial | Yes |
+| Grammatical errors | Present | Present |
+| Untranslated expressions | Present | No |
+
+Both models successfully completed the inference process without generating unwanted reasoning.
+
+Although translation errors were observed, the outputs were suitable for subsequent automatic evaluation.
+
+### 4.14. Updated Model Selection Decision
+
+Phi-4 Mini 3.8B and Qwen3 4B Instruct were provisionally selected for the main experimental pipeline.
+
+The preliminary model replacement resolved the immediate technical problem of obtaining direct translation outputs.
+
+However, a single sample is insufficient to establish overall translation performance.
+
+The next stage will evaluate both models using all ten sentence pairs from the development sample at temperature 0.0, resulting in twenty preliminary translations.
+
+No automatic evaluation scores have been calculated yet.
+
 
 ## References
 
@@ -122,4 +520,20 @@ These checks confirmed the structural integrity and reproducibility of the prepa
 
 [5] Tiedemann. (2020). The Tatoeba Translation Challenge. https://aclanthology.org/2020.wmt-1.139/
 
-[6] IWSLT TED Talks Dataset Documentation.
+[6] IWSLT TED Talks Dataset Documentation. https://huggingface.co/datasets/IWSLT/ted_talks_iwslt
+
+[7] Meta. Llama 3.2 3B Instruct — Model Card. https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct
+
+[8] Qwen Team. Qwen3-4B — Model Card. https://huggingface.co/Qwen/Qwen3-4B
+
+[9] Ollama. Modelfile Reference. https://docs.ollama.com/modelfile
+
+[10] Ollama. Thinking Documentation. https://docs.ollama.com/capabilities/thinking
+
+[11] Ollama Python Library. https://github.com/ollama/ollama-python
+
+### Additional References
+
+[12] Microsoft. Phi-4-mini-instruct — Model Card. https://huggingface.co/microsoft/Phi-4-mini-instruct
+
+[13] Qwen Team. Qwen3-4B-Instruct-2507 — Model Card. https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507
