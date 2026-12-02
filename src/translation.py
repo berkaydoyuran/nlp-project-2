@@ -34,7 +34,7 @@ def translate(source, model, temperature):
             "top_p": TOP_P,
             "repeat_penalty": REPEAT_PENALTY,
             "num_ctx": 2048,
-            "num_predict": -1
+            "num_predict": 256
         }
     )
 

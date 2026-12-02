@@ -649,6 +649,190 @@ The regression test also serves as an integration test of the sequential transla
 
 The main experiment will proceed after this verification.
 
+#### 5.6. Regression Testing Results
+
+The preliminary experiment was repeated after architectural refactoring.
+
+| Metric | Phi-4 Mini (Before / After) | Qwen3 Instruct (Before / After) |
+|---|---|---|
+| BLEU | 5.734489 / 5.734489 | 15.002129 / 15.002129 |
+| METEOR | 38.684343 / 38.684343 | 48.368203 / 48.368203 |
+| chrF | 40.354822 / 40.354822 | 51.816672 / 51.816672 |
+| Mean duration (s) | 3.040 / 2.982 | 3.999 / 4.088 |
+
+All translation quality scores remained identical. Minor differences were observed in request durations.
+
+The regression test confirmed that the architectural refactoring did not alter the measured translation quality under the tested configuration.
+
+### 6. Main Experiment
+
+#### 6.1. Initial Execution and Runtime Error
+
+The main experiment was initiated using the integrated translation and evaluation pipeline.
+
+However, during the 26th translation request of Phi-4 Mini at temperature 0.0, Ollama returned the following runtime error:
+
+`prediction aborted, token repeat limit reached (status code: 500)`
+
+The exception terminated the entire experiment.
+
+This issue had not been encountered during the preliminary experiment, demonstrating a limitation of small-scale preliminary testing.
+
+#### 6.2. Error Reproduction
+
+The problematic source text was identified as sentence ID 575:
+
+> Many people don't think about them as dinosaurs because they have feathers and can fly.
+
+Manual inspection revealed no apparent dataset or sentence alignment problem.
+
+The sentence was tested independently under the same generation configuration. However, the inference process exhibited an unusually long response time without producing an immediate output.
+
+#### 6.3. Controlled Debugging
+
+Two generation parameters were investigated as potential contributors to repetitive token generation.
+
+Initially, `num_predict` was changed from -1 to 256 to impose a maximum generation length.
+
+During a subsequent main experiment attempt, the same runtime error occurred at the eighth translation request.
+
+The repetition penalty was then increased from 1.0 to 1.1.
+
+| Parameter | Initial value | Revised value |
+|---|---:|---:|
+| num_predict | -1 | 256 |
+| repeat_penalty | 1.0 | 1.1 |
+
+Other generation parameters were preserved.
+
+#### 6.4. Main Experiment Re-execution
+
+The main experiment was restarted using the revised generation configuration.
+
+The execution progressed beyond both previously observed failure points and reached at least the 34th translation request.
+
+Although this observation indicates a potential improvement in generation stability, the effectiveness of the revised configuration cannot be conclusively established until the entire experiment has been completed.
+
+The revised parameters are intended to remain consistent across both models and all temperature configurations.
+
+#### 6.5. Main Experiment Results and Comparative Analysis
+
+Following the generation parameter adjustments, the main experiment was successfully completed without further reported runtime errors.
+
+A total of 600 translation outputs were generated across six experimental configurations.
+
+| Model | Temperature | BLEU | METEOR | chrF | Mean duration (s) |
+|---|---:|---:|---:|---:|---:|
+| Phi-4 Mini | 0.0 | 0.1023 | 6.6109 | 12.5574 | 11.3520 |
+| Phi-4 Mini | 0.5 | 0.0588 | 5.6151 | 11.5067 | 13.4444 |
+| Phi-4 Mini | 1.0 | 0.0456 | 4.2647 | 11.0767 | 14.7148 |
+| Qwen3 Instruct | 0.0 | 13.5526 | 38.3455 | 47.3230 | 3.4458 |
+| Qwen3 Instruct | 0.5 | 12.6600 | 38.3474 | 46.4166 | 3.0392 |
+| Qwen3 Instruct | 1.0 | 11.9101 | 36.1698 | 45.5098 | 3.0616 |
+
+**Comparative Analysis**
+
+Qwen3 Instruct outperformed Phi-4 Mini across all three translation quality metrics and temperature configurations.
+
+Increasing the temperature resulted in decreasing BLEU and chrF scores for both models. However, Qwen3 Instruct's METEOR score remained approximately unchanged between temperatures 0.0 and 0.5.
+
+The average end-to-end request durations across all temperature configurations were:
+
+- Phi-4 Mini: 13.17 seconds.
+- Qwen3 Instruct: 3.18 seconds.
+
+Qwen3 Instruct therefore exhibited approximately 4.14 times lower mean request latency in this experiment.
+
+However, Phi-4 Mini's unusually low translation scores and increased response durations required further investigation.
+
+These results represent performance under the selected experimental configuration rather than the general translation capabilities of either model.
+
+#### 6.6. Result Validation
+
+A result validation procedure was conducted to determine whether the abnormal scores originated from data integrity problems, evaluation errors or model-generated outputs.
+
+**6.6.1. Data Integrity Validation**
+
+| Validation criterion | Result |
+|---|---|
+| Expected translation records | 600/600 |
+| Experimental configurations | 6/6 |
+| Samples per configuration | 100/100 |
+| Duplicate experimental records | 0 |
+| Source sentence mismatches | 0 |
+| Reference translation mismatches | 0 |
+| Empty translation outputs | 0 |
+| Dataset alignment with original files | 100/100 |
+
+The validation confirmed that dataset preparation, experimental record generation and CSV storage were consistent with the experimental design.
+
+**6.6.2. Output Length Analysis**
+
+The average whitespace-separated word counts of the generated outputs were calculated.
+
+| Temperature | Phi-4 Mini | Qwen3 Instruct |
+|---|---:|---:|
+| 0.0 | 136.36 | 17.23 |
+| 0.5 | 180.30 | 17.16 |
+| 1.0 | 202.25 | 17.37 |
+
+Phi-4 Mini generated substantially longer outputs than Qwen3 Instruct. Its average output length also increased with temperature.
+
+**6.6.3. Anomaly Detection**
+
+A length-based anomaly detection criterion was applied. Outputs exceeding three times the character length of their reference translations were flagged for further investigation.
+
+| Temperature | Phi-4 Mini | Qwen3 Instruct |
+|---|---:|---:|
+| 0.0 | 58/100 | 0/100 |
+| 0.5 | 77/100 | 0/100 |
+| 1.0 | 85/100 | 0/100 |
+| Total | 220/300 | 0/300 |
+
+Approximately 73.33% of Phi-4 Mini's outputs exceeded the defined threshold.
+
+This threshold was used as a heuristic anomaly detection criterion rather than a definitive translation error classification method.
+
+**6.6.4. Qualitative Error Analysis**
+
+Manual inspection of abnormal Phi-4 Mini outputs revealed:
+
+- Repetitive generation.
+- Untranslated English expressions.
+- Unnecessary explanations.
+- Semantically incoherent text.
+- Failure to follow the translation-only instruction.
+
+These observations provide evidence that the unusually low evaluation scores were associated with problematic model-generated outputs.
+
+**6.6.5. Metric Verification**
+
+METEOR scores and mean request durations were independently recalculated from the translation records and matched the stored evaluation results.
+
+No data integrity issue was identified.
+
+The SacreBLEU-based BLEU and chrF scores were retained from the main experiment's evaluation output.
+
+**6.6.6. Validation Findings**
+
+The main experiment was operationally successful, but successful execution did not guarantee valid translation behavior.
+
+The abnormal generation behavior of Phi-4 Mini represents an experimental finding requiring further investigation.
+
+Since both the dataset split and generation parameters changed between the preliminary and main experiments, the cause of the performance deterioration cannot yet be isolated.
+
+#### 6.7. Motivation for a Diagnostic Experiment
+
+A post-hoc diagnostic experiment was proposed to investigate the abnormal behavior of Phi-4 Mini through controlled parameter variation and root cause analysis.
+
+The objective is to isolate the individual and combined effects of `num_predict` and `repeat_penalty` while maintaining the same model, preliminary dataset, prompt, seed and temperature.
+
+A 2×2 factorial experimental design will be used.
+
+The diagnostic experiment was not part of the original experimental plan. It was introduced in response to the unexpected findings of the main experiment.
+
+Diagnostic results have not yet been obtained.
+
 
 ## References
 
