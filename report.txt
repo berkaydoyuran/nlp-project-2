@@ -942,6 +942,35 @@ The validation module generated two additional files:
 
 These files support subsequent visualization and qualitative error analysis.
 
+### 8. Data Visualization
+
+#### 8.1. Visualization Module
+
+A separate `visualization.py` module was implemented using Matplotlib.
+
+The module generates six plots organized into two figures:
+
+- `main_comparison.png`: BLEU, METEOR, chrF and mean request latency.
+- `output_anomalies.png`: Mean output word count and length-based anomaly rates.
+
+The visualization module operates directly on the existing evaluation and validation results without requiring additional model inference.
+
+#### 8.2. Visual Comparative Analysis
+
+Line charts were selected to visualize changes in the dependent variables across the three tested temperature values.
+
+The figures demonstrate that:
+
+- Qwen3 Instruct consistently achieves higher translation quality scores.
+- Increasing temperature is associated with decreasing BLEU and chrF scores for both models.
+- Phi-4 Mini exhibits increasing request latency and output length.
+- Qwen3 Instruct maintains relatively stable output lengths and request durations.
+- Phi-4 Mini's length-based anomaly rate increases from 58% to 85%.
+
+The relationship between excessive output length and increased request latency is consistent with the observed abnormal generation behavior. However, this observation does not establish causality.
+
+All figures were generated at 300 DPI for inclusion in the final report.
+
 ## References
 
 [1] NLLB Team. (2024). Scaling Neural Machine Translation to 200 Languages. Nature. https://doi.org/10.1038/s41586-024-07335-x
