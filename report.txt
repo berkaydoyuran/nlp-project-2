@@ -833,6 +833,40 @@ The diagnostic experiment was not part of the original experimental plan. It was
 
 Diagnostic results have not yet been obtained.
 
+#### 6.8. Diagnostic Experiment Results
+
+A controlled diagnostic experiment was conducted on Phi-4 Mini using the original ten development samples.
+
+| Configuration | num_predict | repeat_penalty | BLEU | METEOR | chrF |
+|---|---:|---:|---:|---:|---:|
+| A | -1 | 1.0 | 5.7345 | 38.6843 | 40.3548 |
+| B | 256 | 1.0 | 5.7345 | 38.6843 | 40.3548 |
+| C | -1 | 1.1 | 8.7486 | 40.7287 | 43.8084 |
+| D | 256 | 1.1 | 8.7486 | 40.7287 | 43.8084 |
+
+Introducing a generation length restriction did not affect the measured translation quality on the development sample. Increasing the repetition penalty improved all three evaluation scores.
+
+These findings indicate that the revised generation parameters did not explain the performance deterioration observed in the main experiment on their own. The root cause was not conclusively established.
+
+#### 6.9. Optional Diagnostic Utility
+
+During project development, unexpected runtime errors and abnormal generation behavior motivated the implementation of a separate diagnostic module.
+
+The `diagnostics.py` module provides an isolated environment for investigating model behavior through controlled generation parameter variation.
+
+Its purpose is to support:
+
+- Error reproduction.
+- Parameter sensitivity analysis.
+- Root cause analysis.
+- Failure logging.
+- Controlled experimental debugging.
+
+The diagnostic module is retained as an optional utility rather than a mandatory stage of the experimental pipeline.
+
+It can be executed when unexpected behavior is encountered, without modifying the main experiment configuration or overwriting its results.
+
+This design preserves the simplicity of the primary experimental workflow while providing additional diagnostic capabilities when necessary.
 
 ## References
 
