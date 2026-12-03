@@ -1,0 +1,7 @@
+model,temperature,samples,mean_word_count,empty_outputs,long_outputs,repetitive_outputs,flagged_outputs
+phi4-mini:3.8b,0.0,100,136.36,0,58,34,59
+phi4-mini:3.8b,0.5,100,180.3,0,77,26,77
+phi4-mini:3.8b,1.0,100,202.25,0,85,2,85
+qwen3:4b-instruct,0.0,100,17.23,0,0,0,0
+qwen3:4b-instruct,0.5,100,17.16,0,0,0,0
+qwen3:4b-instruct,1.0,100,17.37,0,0,0,0

@@ -868,6 +868,80 @@ It can be executed when unexpected behavior is encountered, without modifying th
 
 This design preserves the simplicity of the primary experimental workflow while providing additional diagnostic capabilities when necessary.
 
+### 7. Automated Result Validation
+
+#### 7.1. Implementation of the Validation Module
+
+A separate `validation.py` module was implemented to automate the previously conducted result validation procedure.
+
+The module performs three primary operations:
+
+- Data integrity verification.
+- Output anomaly detection.
+- Evaluation metric verification.
+
+This implementation improves experimental reproducibility and reduces the need for manual verification in subsequent experiments.
+
+#### 7.2. Data Integrity Verification Results
+
+| Validation criterion | Result |
+|---|---:|
+| Raw dataset match | True |
+| Expected records | 600 |
+| Actual records | 600 |
+| Missing records | 0 |
+| Unexpected records | 0 |
+| Duplicate records | 0 |
+| Source mismatches | 0 |
+| Reference mismatches | 0 |
+| Invalid durations | 0 |
+| Record integrity | True |
+
+All data integrity checks were successfully completed.
+
+#### 7.3. Automated Output Anomaly Detection
+
+Two heuristic criteria were implemented:
+
+- **Length-based anomaly detection:** Outputs exceeding three times the character length of their reference translations.
+- **Repetition-based anomaly detection:** Outputs with a repeated word-trigram ratio of at least 0.5, applied to outputs containing at least ten words.
+
+Empty outputs were also checked.
+
+| Model | Temperature | Long outputs | Repetitive outputs | Total flagged |
+|---|---:|---:|---:|---:|
+| Phi-4 Mini | 0.0 | 58 | 34 | 59 |
+| Phi-4 Mini | 0.5 | 77 | 26 | 77 |
+| Phi-4 Mini | 1.0 | 85 | 2 | 85 |
+| Qwen3 Instruct | 0.0 | 0 | 0 | 0 |
+| Qwen3 Instruct | 0.5 | 0 | 0 | 0 |
+| Qwen3 Instruct | 1.0 | 0 | 0 | 0 |
+
+A total of 221 out of 300 Phi-4 Mini outputs (73.67%) were flagged, whereas no Qwen3 Instruct outputs were flagged under the selected criteria.
+
+As temperature increased, length-based anomalies became more frequent, while repetition-based anomalies decreased.
+
+This suggests that higher temperature values may reduce highly repetitive generation while increasing excessively long output generation under the tested conditions.
+
+These criteria are heuristic indicators rather than definitive measures of translation correctness. No flagged outputs were excluded from the evaluation.
+
+#### 7.4. Evaluation Metric Verification
+
+All evaluation metrics were recalculated using the existing evaluation module.
+
+The recalculated values matched the previously stored results within the specified numerical tolerance.
+
+This confirmed the computational consistency of the evaluation pipeline, although it does not constitute independent verification of the metric implementations.
+
+#### 7.5. Validation Outputs
+
+The validation module generated two additional files:
+
+- `validation_summary.csv`: Aggregated anomaly statistics for each experimental configuration.
+- `validation_anomalies.csv`: Individual outputs flagged for further inspection.
+
+These files support subsequent visualization and qualitative error analysis.
+
 ## References
 
 [1] NLLB Team. (2024). Scaling Neural Machine Translation to 200 Languages. Nature. https://doi.org/10.1038/s41586-024-07335-x
