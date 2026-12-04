@@ -5,13 +5,24 @@ A local LLM experiment comparing English-to-Turkish translation quality and end-
 ## Research design
 
 - **Dataset:** FLORES-200, English (`eng_Latn`) and Turkish (`tur_Latn`). The original `dev` and `devtest` splits contain 997 and 1,012 aligned pairs. Random sampling without replacement selects 10 development and 100 development-test pairs, respectively. Original sentence IDs and reference text are preserved.
-- **Models:** `phi4-mini:3.8b` and `qwen3:4b-instruct`. Ollama's registry lists both tags as Q4_K_M; confirm the actual installed variants with `ollama show` before reproducing the experiment.
+- **Models:** `phi4-mini:3.8b` and `qwen3:4b-instruct`. Both locally installed model tags were verified as **Q4_K_M** using `ollama show`.
 - **Independent variables:** model and temperature (0.0, 0.5, 1.0).
 - **Controlled settings (completed main run):** dataset seed 42, generation seed 42, top_k 20, top_p 0.95, repeat_penalty 1.1, num_ctx 2048, num_predict 256, shared zero-shot prompt and shared test sample.
 - **Dependent variables:** BLEU, METEOR, chrF and mean end-to-end request latency.
 - **Main experiment:** 2 models × 3 temperatures × 100 sentence pairs = 600 outputs.
 
 Initial experiments with Llama 3.2 and thinking-enabled Qwen3 revealed incomplete translations and unwanted reasoning. These were replaced by Phi-4 Mini and Qwen3 Instruct. The original preliminary experiment used repeat_penalty 1.0 and num_predict -1; the main settings were revised after runtime errors. The diagnostic study investigates these changes separately.
+
+## Verified local environment
+
+| Component | Verified value |
+|---|---|
+| Ollama | `0.40.19` |
+| Phi-4 Mini | `phi4-mini:3.8b` — 3.8B, `phi3`, Q4_K_M |
+| Qwen3 Instruct | `qwen3:4b-instruct` — 4.0B, `qwen3`, Q4_K_M |
+| SacreBLEU | `2.6.0` |
+
+These values were checked after the main experiment. Historical model digests and the runtime version at the time of the original run were not independently logged. The installed Qwen3 Instruct tag reports a `thinking` capability; the pipeline does not explicitly set a thinking flag. The model defaults shown by `ollama show` are distinct from the explicit main-run generation settings above.
 
 ## Repository structure
 
@@ -78,6 +89,15 @@ This utility records failed requests and termination reasons, evaluates selected
 
 BLEU and chrF are computed at corpus level using SacreBLEU. METEOR is computed per sentence with NLTK's `wordpunct_tokenize` and averaged; English-specific stemming and WordNet synonym matching are disabled. All quality scores are reported on a 0–100 scale. Latency is measured per Ollama request with `time.perf_counter()` and includes any loading and prompt processing overhead.
 
+**SacreBLEU signatures** (verified by scoring the saved main-run outputs):
+
+```text
+BLEU: nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0
+chrF: nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0
+```
+
+Turkish is agglutinative: alternative suffixes can reduce word-level BLEU and exact-match METEOR even for adequate translations. Character-level chrF can preserve credit for shared substrings, but it is not a semantic metric.
+
 Validation flags empty outputs, character length greater than three times the reference length, and repeated word-trigram ratio ≥ 0.5 (for outputs of at least ten words). These are heuristics, not definitive semantic quality judgments. Flagged outputs remain in the evaluation.
 
 ## Recorded main results (seed 42)
@@ -91,7 +111,7 @@ Validation flags empty outputs, character length greater than three times the re
 | Qwen3 Instruct | 0.5 | 12.6600 | 38.3474 | 46.4166 | 3.0392 |
 | Qwen3 Instruct | 1.0 | 11.9101 | 36.1698 | 45.5098 | 3.0616 |
 
-Qwen3 scored higher and had lower latency for every tested temperature. Phi-4 Mini had 221/300 flagged outputs; Qwen3 had 0/300 under the selected heuristics. All 600 experiment keys were present and stored metrics matched recalculated metrics. These findings describe this run, not universal model performance. A post-hoc 2×2 diagnostic experiment on the development sample found that increasing repeat_penalty from 1.0 to 1.1 improved Phi-4 Mini's scores; the main-run anomaly's root cause remains unresolved.
+Qwen3 scored higher and had lower latency for every tested temperature. Phi-4 Mini had 221/300 flagged outputs; Qwen3 had 0/300 under the selected heuristics. All 600 experiment keys were present and stored metrics matched recalculated metrics. Lower temperature concentrates sampling toward more likely tokens, while higher temperature permits more diverse choices. The observed BLEU and chrF decreases favor lower temperatures in this run; creativity was not measured directly. These findings describe this run, not universal model performance. A post-hoc 2×2 diagnostic experiment on the development sample found that increasing repeat_penalty from 1.0 to 1.1 improved Phi-4 Mini's scores; the main-run anomaly's root cause remains unresolved.
 
 ![Main experiment comparison](outputs/figures/main_comparison.png)
 
@@ -111,7 +131,7 @@ Paths above are relative to `outputs/`.
 
 ## Reproducibility and limitations
 
-Back up both `data/processed/` and `outputs/` before rerunning: the normal pipeline overwrites previous CSVs and figures. Preserve the original configuration and record `ollama --version`, model IDs/quantization (`ollama list`, `ollama show`) and installed dependency versions for exact environment documentation. A fixed seed supports reproducibility but does not guarantee identical inference across environments. To explore robustness, change both seed definitions in `data_preparation.py` and `model_config.py` (e.g. to 123), then execute the workflow again. Changing both seeds together does not isolate their separate effects. No second-seed results are claimed here.
+Back up both `data/processed/` and `outputs/` before rerunning: the normal pipeline overwrites previous CSVs and figures. Preserve the original configuration and the verified local environment above. For future runs, record model digests (`ollama list`) and dependency versions alongside the results. A fixed seed supports reproducibility but does not guarantee identical inference across environments. To explore robustness, change both seed definitions in `data_preparation.py` and `model_config.py` (e.g. to 123), then execute the workflow again. Changing both seeds together does not isolate their separate effects. No second-seed results are claimed here.
 
 The sample is limited to informational text and one language pair; the evaluation uses a single reference per source, surface-form metrics and one generation seed per setting. Potential training-data overlap, model-specific architecture differences and the unresolved Phi-4 generation anomalies limit generalization.
 
